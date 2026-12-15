@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>台州雀社 · 在线台州麻将</title>
+  <meta name="description" content="台州麻将在线联机应用：支持136张16张手牌、翻财神、杠花、连庄、抢杠、生章承包、老鬼宁及全员胡数台数结算，支持好友开房与AI补位。" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== 1. 大厅视图 ==================== -->
+    <main id="lobby-view" class="view lobby-view">
+      <div class="lobby-card">
+        <header class="lobby-header">
+          <div class="brand-seal" aria-hidden="true">臺</div>
+          <div class="brand-text">
+            <h1>台州雀社</h1>
+            <p class="subtitle">正宗台州十六张 · 好友实时开房 · AI 智能补位</p>
+          </div>
+        </header>
+
+        <div class="lobby-form">
+          <label class="field-label" for="nickname-input">你的昵称</label>
+          <input
+            id="nickname-input"
+            class="text-input"
+            type="text"
+            maxlength="12"
+            placeholder="例如：椒江雀神"
+            autocomplete="nickname"
+          />
+
+          <div class="lobby-primary-actions">
+            <button id="btn-quick-start" class="btn btn-gold btn-lg" type="button">
+              快速开局（单人 + 3 AI）
+            </button>
+            <button id="btn-create-room" class="btn btn-jade btn-lg" type="button">
+              创建好友房间
+            </button>
+          </div>
+
+          <div class="divider"><span>或输入房间号加入</span></div>
+
+          <div class="join-row">
+            <input
+              id="room-code-input"
+              class="text-input code-input"
+              type="text"
+              maxlength="6"
+              placeholder="6位房间号"
+              autocomplete="off"
+            />
+            <button id="btn-join-room" class="btn btn-outline" type="button">
+              加入房间
+            </button>
+          </div>
+        </div>
+
+        <footer class="lobby-footer">
+          <div class="rule-tags">
+            <span>136张</span>
+            <span>翻财神</span>
+            <span>白板/红中杠花</span>
+            <span>最高4台腊子</span>
+            <span>生章承包</span>
+          </div>
+          <button id="btn-lobby-rules" class="link-btn" type="button">查看台州麻将完整规则</button>
+        </footer>
+      </div>
+    </main>
+
+    <!-- ==================== 2. 等待房间视图 ==================== -->
+    <section id="waiting-view" class="view waiting-view hidden">
+      <div class="waiting-card">
+        <div class="waiting-top">
+          <div>
+            <div class="room-code-label">房间号</div>
+            <div class="room-code-display">
+              <strong id="wait-room-code">------</strong>
+              <button id="btn-copy-invite" class="btn btn-sm btn-outline" type="button">复制邀请链接</button>
+            </div>
+          </div>
+          <button id="btn-wait-leave" class="btn btn-sm btn-ghost" type="button">离开房间</button>
+        </div>
+
+        <div id="wait-seats-grid" class="seats-grid"></div>
+
+        <div class="waiting-actions">
+          <button id="btn-toggle-ready" class="btn btn-outline hidden" type="button">取消准备</button>
+          <button id="btn-start-match" class="btn btn-gold btn-lg hidden" type="button">
+            开始对局（空位自动补 AI）
+          </button>
+          <p id="wait-status-hint" class="wait-hint"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 对局牌桌视图 ==================== -->
+    <section id="table-view" class="view table-view hidden">
+      <!-- 顶部状态栏 -->
+      <header class="table-topbar">
+        <div class="topbar-left">
+          <span class="room-pill">房 <strong id="hud-room-code">------</strong></span>
+          <span class="round-pill" id="hud-round-info">第 1 局</span>
+          <span class="wall-pill" id="hud-wall-info">余牌 -- 张</span>
+          <span class="bao-pill hidden" id="hud-bao-badge" title="流局前9张内打出生章放冲，由放冲者一人承包三家胡数">
+            生章包赔警戒
+          </span>
+        </div>
+
+        <div class="topbar-center">
+          <div class="indicator-group" title="本局财神：可替代任意牌胡牌，不可吃碰杠，打出变老鬼宁">
+            <span class="indicator-label">财神</span>
+            <div id="hud-caishen-tile" class="indicator-tile"></div>
+          </div>
+          <div class="indicator-group" title="本局杠花：摸到后点杠花补牌，每个+4胡+1台">
+            <span class="indicator-label">杠花</span>
+            <div id="hud-ganghua-tile" class="indicator-tile"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btn-copy-invite-ingame" class="icon-btn" type="button" title="复制房间号">邀请</button>
+          <button id="btn-toggle-sound" class="icon-btn" type="button" title="声音开关">音效开</button>
+          <button id="btn-table-rules" class="icon-btn" type="button" title="台州麻将规则速查">规则</button>
+          <button id="btn-leave-table" class="icon-btn icon-btn-danger" type="button" title="退出房间">退出</button>
+        </div>
+      </header>
+
+      <!-- 主牌桌区域 -->
+      <div class="mahjong-table">
+        <!-- 上家（对面：rel=2） -->
+        <div class="seat-zone seat-top" id="seat-zone-2">
+          <div class="player-badge" id="badge-2"></div>
+          <div class="opponent-rack-row">
+            <div class="hand-backs hand-backs-h" id="hand-2"></div>
+            <div class="melds-strip" id="melds-2"></div>
+            <div class="ganghua-strip" id="ganghua-2"></div>
+          </div>
+        </div>
+
+        <!-- 左家（上家：rel=3） -->
+        <div class="seat-zone seat-left" id="seat-zone-3">
+          <div class="player-badge" id="badge-3"></div>
+          <div class="opponent-rack-col">
+            <div class="hand-backs hand-backs-v" id="hand-3"></div>
+            <div class="melds-strip melds-v" id="melds-3"></div>
+            <div class="ganghua-strip" id="ganghua-3"></div>
+          </div>
+        </div>
+
+        <!-- 中央出牌区与罗盘 -->
+        <div class="table-center">
+          <div class="discard-river river-top" id="discards-2"></div>
+          <div class="center-middle-row">
+            <div class="discard-river river-left" id="discards-3"></div>
+
+            <div class="center-compass" id="center-compass">
+              <div class="compass-wind compass-top" id="cw-2">西</div>
+              <div class="compass-wind compass-right" id="cw-1">南</div>
+              <div class="compass-wind compass-bottom" id="cw-0">东</div>
+              <div class="compass-wind compass-left" id="cw-3">北</div>
+              <div class="compass-core">
+                <div class="compass-num" id="compass-playable">54</div>
+                <div class="compass-sub">距流局</div>
+              </div>
+            </div>
+
+            <div class="discard-river river-right" id="discards-1"></div>
+          </div>
+          <div class="discard-river river-bottom" id="discards-0"></div>
+        </div>
+
+        <!-- 右家（下家：rel=1） -->
+        <div class="seat-zone seat-right" id="seat-zone-1">
+          <div class="player-badge" id="badge-1"></div>
+          <div class="opponent-rack-col">
+            <div class="hand-backs hand-backs-v" id="hand-1"></div>
+            <div class="melds-strip melds-v" id="melds-1"></div>
+            <div class="ganghua-strip" id="ganghua-1"></div>
+          </div>
+        </div>
+
+        <!-- 动作横幅提示（吃/碰/杠/杠花/老鬼宁/承包） -->
+        <div id="action-banner" class="action-banner hidden" aria-live="polite"></div>
+
+        <!-- 本家（底部：rel=0） -->
+        <div class="seat-zone seat-bottom" id="seat-zone-0">
+          <!-- 听牌提示条 + 操作按钮栏 -->
+          <div class="self-controls-row">
+            <div id="tenpai-bar" class="tenpai-bar hidden"></div>
+            <div id="action-bar" class="action-bar hidden"></div>
+          </div>
+
+          <!-- 吃牌多种组合选择器 -->
+          <div id="chow-picker" class="chow-picker hidden"></div>
+
+          <!-- 本家信息 + 副露 + 杠花 -->
+          <div class="self-meta-row">
+            <div class="player-badge player-badge-self" id="badge-0"></div>
+            <div class="melds-strip" id="melds-0"></div>
+            <div class="ganghua-strip" id="ganghua-0"></div>
+          </div>
+
+          <!-- 本家手牌区 -->
+          <div id="self-hand" class="self-hand" role="list" aria-label="我的手牌"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 结算弹窗 ==================== -->
+    <div id="settlement-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-panel settlement-panel">
+        <header class="modal-header">
+          <div>
+            <h2 id="settle-title">本局结算</h2>
+            <p id="settle-subtitle" class="modal-subtitle"></p>
+          </div>
+          <div id="settle-badges" class="settle-badges"></div>
+        </header>
+
+        <div id="settle-winning-hand" class="settle-winning-hand"></div>
+        <div id="settle-breakdown" class="settle-breakdown"></div>
+        <div id="settle-players-table" class="settle-players-table"></div>
+
+        <footer class="modal-footer">
+          <div id="settle-next-dealer" class="next-dealer-hint"></div>
+          <button id="btn-next-round" class="btn btn-gold btn-lg" type="button">准备下一局</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ==================== 5. 老鬼宁二次确认弹窗 ==================== -->
+    <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-panel confirm-panel">
+        <h3 id="confirm-title">触发「老鬼宁」警告</h3>
+        <p id="confirm-message"></p>
+        <div class="confirm-actions">
+          <button id="btn-confirm-cancel" class="btn btn-outline" type="button">取消</button>
+          <button id="btn-confirm-ok" class="btn btn-danger" type="button">确认打出</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 6. 台州麻将规则速查抽屉 ==================== -->
+    <aside id="rules-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="drawer-panel">
+        <header class="drawer-header">
+          <h2>台州麻将规则速查</h2>
+          <button id="btn-close-rules" class="btn btn-sm btn-ghost" type="button">关闭</button>
+        </header>
+        <div class="drawer-body">
+          <section class="rule-block">
+            <h3>一、基础设定与定财神</h3>
+            <ul>
+              <li>共 <strong>136 张牌</strong>（万、筒、条各36张，东南西北中发白各4张）。</li>
+              <li><strong>庄家 17 张，闲家 16 张</strong>；发完牌后翻开下一张作为<strong>财神</strong>。</li>
+              <li>财神可替代任意牌组成胡牌，但<strong>不可被吃、碰、杠</strong>，打出财神将触发<strong>老鬼宁</strong>。</li>
+            </ul>
+          </section>
+          <section class="rule-block">
+            <h3>二、杠花与老鬼宁</h3>
+            <ul>
+              <li><strong>白板</strong>不为财神时白板为杠花；<strong>白板是财神</strong>时<strong>红中</strong>为杠花。</li>
+              <li>摸到杠花点击「杠花」亮出并从牌尾补牌，每张杠花算 <strong>4 胡 + 1 台</strong>。</li>
+              <li><strong>老鬼宁：</strong>杠花不杠直接打牌，或打出财神，本局禁止胡牌，仅在结束时参与未胡结算。</li>
+            </ul>
+          </section>
+          <section class="rule-block">
+            <h3>三、基础胡数计算</h3>
+            <ul>
+              <li><strong>胡牌底胡：</strong>20 胡（仅胡牌者获得）。</li>
+              <li><strong>杠花：</strong>每个 4 胡；<strong>中、发、门风对子：</strong>2 胡。</li>
+              <li><strong>幺九及字牌：</strong>碰 4 胡、暗刻 8 胡、明杠 16 胡、暗杠 32 胡。</li>
+              <li><strong>普通中张(2-8)：</strong>碰 2 胡、暗刻 4 胡、明杠 8 胡、暗杠 16 胡。</li>
+              <li><strong>坎档 / 靠壁 / 单钓将：</strong>自摸 4 胡，放冲 2 胡；其他听型自摸 2 胡，放冲 0 胡。</li>
+            </ul>
+          </section>
+          <section class="rule-block">
+            <h3>四、台数翻倍（最高 4 台 · 腊子）</h3>
+            <ul>
+              <li>每 1 台翻一倍（<code>基础胡数 × 2^台数</code>），封顶 4 台（×16）。</li>
+              <li><strong>+1 台：</strong>每个杠花、3个中、3个发、门风刻杠、平胡、杠上开花、抢杠（拉杠）、无财神、二财神。</li>
+              <li><strong>+2 台：</strong>混一色、碰碰胡。</li>
+              <li><strong>+3 台：</strong>清一色。</li>
+              <li><strong>+4 台：</strong>三个财神（直接满台腊子）。</li>
+            </ul>
+          </section>
+          <section class="rule-block">
+            <h3>五、庄家、流局与生章承包</h3>
+            <ul>
+              <li><strong>连庄：</strong>庄家胡牌或流局继续连庄；闲家胡牌则由庄家下家做庄。</li>
+              <li><strong>流局：</strong>剩 16 张牌无人胡牌即流局，不结算胡数。</li>
+              <li><strong>承包：</strong>流局前 9 张内，打出场面从未出现的<strong>生章</strong>放冲，放冲者一人包赔三家胡数。</li>
+              <li><strong>全员结算：</strong>自摸与点炮均由三家赔付；常规局中未胡三家亦互结牌面胡数差额。</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 轻量 Toast 提示 -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "taizhou-mahjong",
+  "version": "1.0.0",
+  "description": "台州麻将在线联机小应用（零外部依赖，支持好友开房与AI补位）",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server/index.js",
+    "dev": "node --watch src/server/index.js",
+    "test": "node --test test/*.test.js"
+  }
+}
